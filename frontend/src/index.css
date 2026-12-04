@@ -1,0 +1,15 @@
+:root {
+  font-family: 'DM Sans', sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  color: #24251f;
+  background: #f7f6f1;
+}
+
+html, body, #root { min-width: 320px; min-height: 100%; margin: 0; }
+body { min-height: 100vh; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid #728866; outline-offset: 2px; }

@@ -4,11 +4,12 @@ import { withTransaction } from '../db/transaction.js'
 import { asyncHandler } from '../utils/async-handler.js'
 import { HttpError } from '../utils/http-error.js'
 import { calculateShareAmount } from '../utils/expense-pricing.js'
-import { resolveExpensePhotoUrls } from '../utils/upload-files.js'
+import { assertTripCreator } from '../utils/trip-permissions.js'
+import { removeExpensePhoto, resolveExpensePhotoUrls } from '../utils/upload-files.js'
 
 export const listTrips = asyncHandler(async (req, res) => {
   const trips = await all(`
-    SELECT t.id, t.name, t.invite_code AS "inviteCode"
+    SELECT t.id, t.name, t.invite_code AS "inviteCode", t.created_by AS "createdBy"
     FROM trips t JOIN members m ON m.trip_id = t.id
     WHERE m.user_id = $1 ORDER BY t.created_at DESC
   `, [req.user.id])
@@ -28,8 +29,8 @@ export const createTrip = asyncHandler(async (req, res) => {
     } while ((await client.query('SELECT 1 FROM trips WHERE invite_code = $1', [inviteCode])).rowCount)
 
     const result = await client.query(
-      'INSERT INTO trips (name, invite_code) VALUES ($1, $2) RETURNING id',
-      [name, inviteCode],
+      'INSERT INTO trips (name, invite_code, created_by) VALUES ($1, $2, $3) RETURNING id',
+      [name, inviteCode, req.user.id],
     )
     await client.query(
       'INSERT INTO members (trip_id, user_id, name) VALUES ($1, $2, $3)',
@@ -39,6 +40,55 @@ export const createTrip = asyncHandler(async (req, res) => {
   })
 
   res.status(201).json({ tripId: trip.id })
+})
+
+export const updateTrip = asyncHandler(async (req, res) => {
+  const name = String(req.body.name || '').trim()
+  if (name.length < 2 || name.length > 80) {
+    throw new HttpError(400, 'Trip name must be between 2 and 80 characters.')
+  }
+
+  const trip = await withTransaction(async (client) => {
+    const existing = await client.query(
+      'SELECT id, created_by AS "createdBy" FROM trips WHERE id = $1 FOR UPDATE',
+      [req.params.tripId],
+    )
+    if (!existing.rows[0]) throw new HttpError(404, 'This trip no longer exists.')
+    assertTripCreator(existing.rows[0], req.user.id)
+    const updated = await client.query(
+      'UPDATE trips SET name = $1 WHERE id = $2 RETURNING id, name, created_by AS "createdBy"',
+      [name, req.params.tripId],
+    )
+    return updated.rows[0]
+  })
+
+  res.json({ trip })
+})
+
+export const deleteTrip = asyncHandler(async (req, res) => {
+  const imageUrls = await withTransaction(async (client) => {
+    const existing = await client.query(
+      'SELECT id, created_by AS "createdBy" FROM trips WHERE id = $1 FOR UPDATE',
+      [req.params.tripId],
+    )
+    if (!existing.rows[0]) throw new HttpError(404, 'This trip no longer exists.')
+    assertTripCreator(existing.rows[0], req.user.id)
+    const photos = await client.query(
+      'SELECT image_url AS "imageUrl" FROM expenses WHERE trip_id = $1 AND image_url IS NOT NULL',
+      [req.params.tripId],
+    )
+    await client.query('DELETE FROM trips WHERE id = $1', [req.params.tripId])
+    return photos.rows.map((photo) => photo.imageUrl)
+  })
+
+  for (const imageUrl of imageUrls) {
+    try {
+      await removeExpensePhoto(imageUrl)
+    } catch (error) {
+      console.error('Could not remove a deleted trip expense photo:', error)
+    }
+  }
+  res.json({ ok: true })
 })
 
 export const joinTrip = asyncHandler(async (req, res) => {
@@ -84,7 +134,7 @@ export const joinTrip = asyncHandler(async (req, res) => {
 export const getTrip = asyncHandler(async (req, res) => {
   const [trip, members, expenses] = await Promise.all([
     get(
-      'SELECT id, name, invite_code AS "inviteCode" FROM trips WHERE id = $1',
+      'SELECT id, name, invite_code AS "inviteCode", created_by AS "createdBy" FROM trips WHERE id = $1',
       [req.params.tripId],
     ),
     all(`

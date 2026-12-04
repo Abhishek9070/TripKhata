@@ -21,6 +21,8 @@ export default function TripDashboard({
   onCopyInvite,
   onCreateTrip,
   onJoinTrip,
+  onRenameTrip,
+  onDeleteTrip,
   onAddMember,
   onSaveExpense,
   onDeleteExpense,
@@ -39,6 +41,7 @@ export default function TripDashboard({
   const totalItems = expenses.reduce((sum, item) => sum + item.totalQuantity, 0)
   const bestBite = expenses.reduce((best, item) => item.total > (best?.total || 0) ? item : best, null)
   const sortedMembers = [...members].sort((a, b) => b.total - a.total)
+  const isTripCreator = trip.createdBy != null && String(trip.createdBy) === String(user?.id)
   const editingExpense = dialog.startsWith('edit-')
     ? expenses.find((item) => item.id === Number(dialog.slice(5)))
     : null
@@ -86,7 +89,15 @@ export default function TripDashboard({
             />
           ) : (
             <>
-              <TripHeading trip={trip} memberCount={members.length} onAddFriend={() => onSetDialog('member')} />
+              <TripHeading
+                trip={trip}
+                memberCount={members.length}
+                isTripCreator={isTripCreator}
+                busy={busy}
+                onEditName={() => onSetDialog('rename')}
+                onDeleteTrip={onDeleteTrip}
+                onAddFriend={() => onSetDialog('member')}
+              />
               <TripStats members={members} totalSpend={totalSpend} totalItems={totalItems} />
               <section className="section-heading">
                 <div><span className="eyebrow">THE STORY SO FAR</span><h2>Every bite, accounted for.</h2></div>
@@ -132,6 +143,11 @@ export default function TripDashboard({
           <label>Invite code<input name="inviteCode" placeholder="e.g. KAC-HORI" required minLength="4" maxLength="16" /></label>
         </FormDialog>
       )}
+      {dialog === 'rename' && (
+        <FormDialog title="Edit trip name" close={() => onSetDialog('')} onSubmit={onRenameTrip} busy={busy} submitLabel="Save name">
+          <label>Trip name<input name="name" defaultValue={trip.name} required minLength="2" maxLength="80" autoFocus /></label>
+        </FormDialog>
+      )}
       {dialog === 'member' && (
         <FormDialog title="Add a friend" close={() => onSetDialog('')} onSubmit={onAddMember} busy={busy}>
           <p className="dialog-copy">Add someone to the crew. You can record their portions right away.</p>
@@ -153,15 +169,23 @@ export default function TripDashboard({
   )
 }
 
-function TripHeading({ trip, memberCount, onAddFriend }) {
+function TripHeading({ trip, memberCount, isTripCreator, busy, onEditName, onDeleteTrip, onAddFriend }) {
   return (
     <section className="trip-heading">
       <div>
         <div className="eyebrow">THE CREW IS TOGETHER <span className="heading-star">✳</span></div>
-        <h1>{trip.name}<span className="heading-pencil">✎</span></h1>
+        <h1>{trip.name}</h1>
         <p>{memberCount} {memberCount === 1 ? 'person' : 'people'} making memories · Invite code <strong>{trip.inviteCode}</strong></p>
       </div>
-      <button className="button button-light add-person" onClick={onAddFriend}>＋ &nbsp;Add a friend</button>
+      <div className="trip-heading-actions">
+        {isTripCreator && (
+          <>
+            <button className="button button-light trip-manage-button" onClick={onEditName} disabled={busy}>✎ &nbsp;Edit name</button>
+            <button className="button trip-delete-button" onClick={onDeleteTrip} disabled={busy}>Delete trip</button>
+          </>
+        )}
+        <button className="button button-light add-person" onClick={onAddFriend}>＋ &nbsp;Add a friend</button>
+      </div>
     </section>
   )
 }

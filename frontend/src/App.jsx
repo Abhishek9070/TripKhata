@@ -31,6 +31,7 @@ export default function App() {
     const selected = data.trips.find((item) => String(item.id) === String(preferredId)) || data.trips[0]
     if (!selected) {
       setTrip(null)
+      localStorage.removeItem('tripkhata-active-trip')
       return
     }
 
@@ -174,6 +175,38 @@ export default function App() {
     }
   }
 
+  async function renameTrip(event) {
+    event.preventDefault()
+    setBusy(true)
+    const name = new FormData(event.currentTarget).get('name')
+    try {
+      await apiRequest(`/api/trips/${trip.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ name }),
+      }, token)
+      setDialog('')
+      await loadTrips(token, trip.id)
+    } catch (error) {
+      showError(error)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function deleteTrip() {
+    if (!window.confirm(`Permanently delete "${trip.name}" and all its expenses, members, and photos? This cannot be undone.`)) return
+    setBusy(true)
+    try {
+      await apiRequest(`/api/trips/${trip.id}`, { method: 'DELETE' }, token)
+      setNotice('')
+      await loadTrips(token)
+    } catch (error) {
+      showError(error)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function addMember(event) {
     event.preventDefault()
     setBusy(true)
@@ -292,6 +325,8 @@ export default function App() {
       onCopyInvite={copyInviteCode}
       onCreateTrip={createTrip}
       onJoinTrip={joinTrip}
+      onRenameTrip={renameTrip}
+      onDeleteTrip={deleteTrip}
       onAddMember={addMember}
       onSaveExpense={saveExpense}
       onDeleteExpense={deleteExpense}

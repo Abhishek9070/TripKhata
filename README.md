@@ -19,7 +19,7 @@ A React app and Node.js API for tracking group food expenses, portions, photos, 
 3. In one terminal run `npm run server` to start the API at `http://localhost:3001`.
 4. In another terminal run `npm run dev`, then open the Vite URL. Local API requests use the Vite proxy.
 
-On first start, the backend runs `backend/schema.sql` to create the app tables and indexes. Use the Supabase session pooler connection string if your network cannot reach the direct database host.
+On startup, the backend applies `backend/schema.sql` and additive database migrations. Existing trip ownership is backfilled from the earliest linked member. Use the Supabase session pooler connection string if your network cannot reach the direct database host.
 
 Run `npm test` for backend validation tests, and `npm run lint` to check both packages.
 
@@ -36,4 +36,5 @@ Create a **private** Supabase Storage bucket named `tripkhata-expenses` (or use 
 - Friends can register and join with the code; if the leader added their name first, joining links their account to that existing member.
 - Add food or drinks with a regular portion price and an optional extra-portion price entered separately for each person, plus a live camera photo or a photo from the device and each person's quantity. Location permission is requested at sign-in; permitted location is captured automatically when an expense is opened.
 - Select a member in the trip roster to open a personal page showing only their expenses, portion prices, date, time, and saved location.
+- The trip creator can rename or permanently delete the trip; deletion removes the trip's members, expenses, and stored photos.
 - Signed-in trip members can edit expenses, but only the member who created an expense can remove it. Per-person and group totals update from the portions recorded.

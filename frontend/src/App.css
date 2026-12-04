@@ -68,6 +68,10 @@ button { cursor: pointer; }
 .trip-heading p { margin: 0; color: #898a7e; font-size: 11px; }
 .trip-heading p strong { color: #596e50; letter-spacing: .6px; }
 .heading-pencil { margin-left: 12px; color: #a3a392; font-family: 'DM Sans', sans-serif; font-size: 14px; vertical-align: middle; }
+.trip-heading-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; }
+.trip-manage-button, .trip-delete-button { min-height: 36px; gap: 5px; font-size: 10px; }
+.trip-delete-button { border: 1px solid #eadbd7; background: #fff8f6; color: #9c4d40; }
+.trip-delete-button:hover { background: #f9eae6; }
 .add-person { min-height: 36px; margin-bottom: 2px; font-size: 10px; }
 .stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
 .stat-card { min-width: 0; min-height: 132px; position: relative; overflow: hidden; padding: 17px 18px; background: #fffefa; border: 1px solid #eeece4; border-radius: 5px; }

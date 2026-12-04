@@ -4,6 +4,7 @@ import { withTransaction } from '../db/transaction.js'
 import { asyncHandler } from '../utils/async-handler.js'
 import { HttpError } from '../utils/http-error.js'
 import { calculateShareAmount } from '../utils/expense-pricing.js'
+import { resolveExpensePhotoUrl } from '../utils/upload-files.js'
 
 export const listTrips = asyncHandler(async (req, res) => {
   const trips = await all(`
@@ -104,6 +105,9 @@ export const getTrip = asyncHandler(async (req, res) => {
       latitude, longitude, created_at AS "createdAt"
     FROM expenses WHERE trip_id = $1 ORDER BY created_at DESC, id DESC
   `, [req.params.tripId])
+  await Promise.all(expenses.map(async (expense) => {
+    expense.imageUrl = await resolveExpensePhotoUrl(expense.imageUrl)
+  }))
 
   if (expenses.length) {
     const shares = await all(`

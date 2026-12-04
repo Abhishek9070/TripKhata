@@ -14,6 +14,9 @@ function readStoredToken() {
 export default function App() {
   const [token, setToken] = useState(readStoredToken)
   const [user, setUser] = useState(readStoredUser)
+  const [locationPermission, setLocationPermission] = useState(
+    () => localStorage.getItem('tripkhata-location-permission') || '',
+  )
   const [trips, setTrips] = useState([])
   const [trip, setTrip] = useState(null)
   const [isLoading, setIsLoading] = useState(() => Boolean(readStoredToken()))
@@ -74,8 +77,10 @@ export default function App() {
     localStorage.removeItem('tripkhata-token')
     localStorage.removeItem('tripkhata-user')
     localStorage.removeItem('tripkhata-active-trip')
+    localStorage.removeItem('tripkhata-location-permission')
     setToken(null)
     setUser(null)
+    setLocationPermission('')
     setTrip(null)
     setTrips([])
     setIsLoading(false)
@@ -83,6 +88,32 @@ export default function App() {
 
   function showError(error) {
     setNotice(error.message || 'Something went wrong.')
+  }
+
+  function requestLocationPermission() {
+    if (!navigator.geolocation) {
+      localStorage.setItem('tripkhata-location-permission', 'unavailable')
+      setLocationPermission('unavailable')
+      setNotice('This browser does not support location access. You can continue without geo-tags.')
+      return
+    }
+
+    setLocationPermission('requesting')
+    navigator.geolocation.getCurrentPosition(
+      () => {
+        localStorage.setItem('tripkhata-location-permission', 'granted')
+        setLocationPermission('granted')
+      },
+      (error) => {
+        const permission = error.code === 1 ? 'denied' : 'granted'
+        localStorage.setItem('tripkhata-location-permission', permission)
+        setLocationPermission(permission)
+        setNotice(permission === 'denied'
+          ? 'Location permission was denied. Enable it in browser settings and sign in again to add geo-tags.'
+          : 'Could not get your location at sign-in. You can try again when adding an expense.')
+      },
+      { enableHighAccuracy: false, maximumAge: 60000, timeout: 10000 },
+    )
   }
 
   async function handleAuth(event, mode) {
@@ -97,6 +128,7 @@ export default function App() {
       setIsLoading(true)
       setToken(data.token)
       setUser(data.user)
+      requestLocationPermission()
     } catch (error) {
       showError(error)
     } finally {
@@ -174,7 +206,10 @@ export default function App() {
     }))))
     if (form.get('latitude')) payload.append('latitude', form.get('latitude'))
     if (form.get('longitude')) payload.append('longitude', form.get('longitude'))
-    if (form.get('photo')?.size) payload.append('photo', form.get('photo'))
+    const cameraPhoto = form.get('cameraPhoto')
+    const uploadedPhoto = form.get('uploadedPhoto')
+    const photo = cameraPhoto?.size ? cameraPhoto : uploadedPhoto
+    if (photo?.size) payload.append('photo', photo)
 
     try {
       await apiRequest(`/api/trips/${trip.id}/expenses${existing ? `/${existing.id}` : ''}`, {
@@ -248,6 +283,7 @@ export default function App() {
       trip={trip}
       trips={trips}
       user={user}
+      locationPermission={locationPermission}
       notice={notice}
       dialog={dialog}
       busy={busy}

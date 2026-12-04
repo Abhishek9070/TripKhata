@@ -10,6 +10,7 @@ export default function TripDashboard({
   trip,
   trips,
   user,
+  locationPermission,
   notice,
   dialog,
   busy,
@@ -141,6 +142,7 @@ export default function TripDashboard({
           key={editingExpense?.id || 'new-expense'}
           trip={trip}
           expense={editingExpense}
+          locationPermission={locationPermission}
           onClose={() => onSetDialog('')}
           onSubmit={onSaveExpense}
           busy={busy}

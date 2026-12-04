@@ -26,9 +26,9 @@ Run `npm test` for backend validation tests, and `npm run lint` to check both pa
 ## Publish separately
 
 - **Frontend:** Set the publish root to `frontend/`; build with `npm run build` and publish `frontend/dist/`. Set `VITE_API_URL` in the frontend host to the deployed backend's public origin.
-- **Backend:** Set the publish root to `backend/`; install with `npm install` and start with `npm start`. Configure `DATABASE_URL`, `JWT_SECRET`, `PORT`, and `FRONTEND_ORIGIN` in the backend host. `FRONTEND_ORIGIN` must match the published frontend origin (multiple origins can be comma-separated).
+- **Backend:** Set the publish root to `backend/`; install with `npm install` and start with `npm start`. Configure `DATABASE_URL`, `JWT_SECRET`, `PORT`, `FRONTEND_ORIGIN`, `IMAGE_STORAGE=supabase`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_STORAGE_BUCKET` in the backend host. `FRONTEND_ORIGIN` must match the published frontend origin (multiple origins can be comma-separated). Keep the service-role key only in the backend environment; never put it in frontend variables.
 
-Uploaded food photos are stored locally in `backend/uploads/` for now. This is suitable for development, but use persistent object storage such as Supabase Storage before deploying the backend. Browser geolocation requires permission and a secure context (HTTPS, or localhost).
+Create a **private** Supabase Storage bucket named `tripkhata-expenses` (or use the name configured in `SUPABASE_STORAGE_BUCKET`). Local development defaults to `IMAGE_STORAGE=local`; production defaults to Supabase Storage. Photos uploaded to Supabase are private and the API returns short-lived signed URLs only to trip members. Before deploying existing data, configure the Supabase Storage variables in `backend/.env` and run `npm --prefix backend run migrate:photos` from the project root while the current `backend/uploads/` files are available. The migration reports missing local files instead of silently skipping them. Browser geolocation requires permission and a secure context (HTTPS, or localhost).
 
 ## Using the app
 

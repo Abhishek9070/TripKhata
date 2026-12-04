@@ -204,7 +204,7 @@ button { cursor: pointer; }
 .quantity-control { display: flex; align-items: center; gap: 9px; }
 .quantity-control button { width: 25px; height: 25px; border: 1px solid #e6e7dc; border-radius: 50%; background: #f4f4ed; color: #58664f; font-size: 14px; line-height: 1; }
 .quantity-control span { min-width: 12px; color: #485041; text-align: center; font-size: 10px; font-weight: 600; }
-.photo-location-row { display: grid; grid-template-columns: 1.15fr 1fr; gap: 9px; }
+.photo-location-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
 .photo-upload, .location-button { min-width: 0; min-height: 58px; position: relative; display: flex !important; align-items: center; gap: 8px !important; padding: 7px; border: 1px dashed #dcded1; border-radius: 4px; background: #faf9f3; color: #616858 !important; font-size: 9px !important; cursor: pointer; }
 .photo-upload > span:nth-child(2), .location-button { font-weight: 600; }
 .photo-upload small, .location-button small { display: block; margin-top: 4px; color: #9d9c90; font-size: 7px; font-weight: 400; }
@@ -227,6 +227,7 @@ button { cursor: pointer; }
 .auth-intro h1 span, .welcome-card h1 span { color: #73876a; }
 .auth-intro p, .welcome-card > p { max-width: 310px; color: #8c8d80; font-size: 12px; line-height: 1.7; }
 .auth-card .stack-form { width: min(100%, 370px); margin: 0 0 auto; }
+.auth-location-note { margin: -4px 0 0; color: #898a7e; font-size: 9px; line-height: 1.5; }
 .switch-auth { margin: 1px 0 0; color: #929286; text-align: center; font-size: 10px; }
 .switch-auth button { padding: 0; border: 0; background: none; color: #506546; font-weight: 700; }
 .auth-foot { display: flex; justify-content: space-between; gap: 10px; padding-top: 25px; color: #a2a194; font-size: 8px; }
@@ -331,5 +332,6 @@ button { cursor: pointer; }
   .best-image { height: 95px; }
   .welcome-actions { align-items: stretch; flex-direction: column; }
   .form-pair { grid-template-columns: 1fr; }
+  .photo-location-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .modal-card { padding: 24px 18px; }
 }

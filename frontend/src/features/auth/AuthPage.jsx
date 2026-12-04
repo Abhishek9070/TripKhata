@@ -22,6 +22,7 @@ export default function AuthPage({ busy, notice, onSubmit, onClearNotice }) {
           {mode === 'register' && <label>Your name<input name="name" placeholder="e.g. Aanya Sharma" required minLength="2" maxLength="60" /></label>}
           <label>Email address<input name="email" type="email" placeholder="you@example.com" autoComplete="email" required /></label>
           <label>Password<input name="password" type="password" placeholder="At least 8 characters" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} minLength="8" required /></label>
+          <p className="auth-location-note">After you sign in, your browser will ask once for location permission. Geo-tags are optional.</p>
           {notice && <p className="form-error" role="alert">{notice}</p>}
           <button className="button button-dark full-button" disabled={busy}>
             {busy ? 'One moment…' : mode === 'register' ? 'Get started' : 'Sign in'} <span>↗</span>

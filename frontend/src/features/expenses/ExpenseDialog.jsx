@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import FormDialog from '../../components/shared/FormDialog'
 import { avatarColors, formatMoney, getInitials } from '../../lib/formatters'
 import { mediaUrl } from '../../lib/api'
 
-export default function ExpenseDialog({ trip, expense, onClose, onSubmit, busy }) {
+export default function ExpenseDialog({ trip, expense, locationPermission, onClose, onSubmit, busy }) {
   const [photoUrl, setPhotoUrl] = useState(expense?.imageUrl || '')
+  const cameraInputRef = useRef(null)
+  const uploadInputRef = useRef(null)
   const [location, setLocation] = useState(expense?.latitude != null
     ? { latitude: expense.latitude, longitude: expense.longitude }
     : null)
@@ -45,6 +47,17 @@ export default function ExpenseDialog({ trip, expense, onClose, onSubmit, busy }
   const totalAmount = trip.members.reduce((total, member) => total + getMemberAmount(member.id), 0)
 
   function captureLocation() {
+    if (locationPermission !== 'granted') {
+      const message = locationPermission === 'denied'
+        ? 'Enable location in browser settings, then sign in again.'
+        : locationPermission === 'requesting'
+          ? 'Please respond to the location prompt from sign-in first.'
+          : locationPermission === 'unavailable'
+            ? 'Location is not supported in this browser.'
+            : 'Sign out and sign in again to allow location access.'
+      setLocationMessage(message)
+      return
+    }
     if (!navigator.geolocation) {
       setLocationMessage('Location is not supported on this device.')
       return
@@ -72,7 +85,7 @@ export default function ExpenseDialog({ trip, expense, onClose, onSubmit, busy }
       onSubmit={(event) => onSubmit(event, expense)}
       busy={busy}
       submitLabel={expense ? 'Save changes' : 'Add to the khata'}
-      submitDisabled={!totalPortions || invalidExtraPrice}
+      submitDisabled={!totalPortions || invalidExtraPrice || (!expense && !photoUrl)}
     >
       <div className="form-pair">
         <label>Food or drink<input name="title" placeholder="e.g. Extra kachori" defaultValue={expense?.title || ''} required maxLength="100" autoFocus /></label>
@@ -107,20 +120,39 @@ export default function ExpenseDialog({ trip, expense, onClose, onSubmit, busy }
       </fieldset>
       {!totalPortions && <p className="form-error">Add at least one portion to continue.</p>}
       {invalidExtraPrice && <p className="form-error">Extra portions must cost no more than a regular portion.</p>}
+      {!expense && !photoUrl && <p className="form-error">Take a photo or choose one to continue.</p>}
       {trip.members.map((member) => <input key={member.id} type="hidden" name={`member-${member.id}`} value={quantities[member.id]} />)}
       <div className="photo-location-row">
         <label className="photo-upload">
           {photoUrl ? <img src={mediaUrl(photoUrl)} alt="Selected food" /> : <span className="camera-icon">▧</span>}
-          <span>{photoUrl ? 'Change food photo' : 'Add a food photo'}<small>JPG, PNG, WEBP or GIF · max 5 MB</small></span>
+          <span>Take a photo<small>Open your camera · max 5 MB</small></span>
           <input
-            name="photo"
+            ref={cameraInputRef}
+            name="cameraPhoto"
             type="file"
             accept="image/jpeg,image/png,image/webp,image/gif"
             capture="environment"
-            required={!expense && !photoUrl}
             onChange={(event) => {
               const file = event.target.files?.[0]
-              if (file) setPhotoUrl(URL.createObjectURL(file))
+              if (!file) return
+              setPhotoUrl(URL.createObjectURL(file))
+              if (uploadInputRef.current) uploadInputRef.current.value = ''
+            }}
+          />
+        </label>
+        <label className="photo-upload">
+          {photoUrl ? <img src={mediaUrl(photoUrl)} alt="Selected food" /> : <span className="camera-icon">▧</span>}
+          <span>Choose a photo<small>From this device · max 5 MB</small></span>
+          <input
+            ref={uploadInputRef}
+            name="uploadedPhoto"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              if (!file) return
+              setPhotoUrl(URL.createObjectURL(file))
+              if (cameraInputRef.current) cameraInputRef.current.value = ''
             }}
           />
         </label>

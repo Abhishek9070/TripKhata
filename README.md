@@ -34,6 +34,6 @@ Create a **private** Supabase Storage bucket named `tripkhata-expenses` (or use 
 
 - Register, create a trip, and share its invite code.
 - Friends can register and join with the code; if the leader added their name first, joining links their account to that existing member.
-- Add food or drinks with a regular portion price and an optional extra-portion price entered separately for each person, plus a photo and each person's quantity.
-- Select a member in the trip roster to open a personal page showing only expenses assigned to them.
-- Signed-in trip members can edit or remove expenses. Per-person and group totals update from the portions recorded.
+- Add food or drinks with a regular portion price and an optional extra-portion price entered separately for each person, plus a live camera photo or a photo from the device and each person's quantity. Location permission is requested at sign-in; permitted location is captured automatically when an expense is opened.
+- Select a member in the trip roster to open a personal page showing only their expenses, portion prices, date, time, and saved location.
+- Signed-in trip members can edit expenses, but only the member who created an expense can remove it. Per-person and group totals update from the portions recorded.

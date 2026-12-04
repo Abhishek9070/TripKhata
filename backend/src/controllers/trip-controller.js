@@ -4,7 +4,7 @@ import { withTransaction } from '../db/transaction.js'
 import { asyncHandler } from '../utils/async-handler.js'
 import { HttpError } from '../utils/http-error.js'
 import { calculateShareAmount } from '../utils/expense-pricing.js'
-import { resolveExpensePhotoUrl } from '../utils/upload-files.js'
+import { resolveExpensePhotoUrls } from '../utils/upload-files.js'
 
 export const listTrips = asyncHandler(async (req, res) => {
   const trips = await all(`
@@ -82,42 +82,45 @@ export const joinTrip = asyncHandler(async (req, res) => {
 })
 
 export const getTrip = asyncHandler(async (req, res) => {
-  const trip = await get(
-    'SELECT id, name, invite_code AS "inviteCode" FROM trips WHERE id = $1',
-    [req.params.tripId],
-  )
+  const [trip, members, expenses] = await Promise.all([
+    get(
+      'SELECT id, name, invite_code AS "inviteCode" FROM trips WHERE id = $1',
+      [req.params.tripId],
+    ),
+    all(`
+      SELECT m.id, m.name, m.user_id AS "userId",
+        COALESCE(SUM(es.quantity), 0)::int AS portions
+      FROM members m
+      LEFT JOIN expense_shares es ON es.member_id = m.id
+      LEFT JOIN expenses e ON e.id = es.expense_id
+      WHERE m.trip_id = $1
+      GROUP BY m.id, m.name, m.user_id, m.created_at
+      ORDER BY m.created_at
+    `, [req.params.tripId]),
+    all(`
+      SELECT id, title, unit_price::float8 AS "unitPrice",
+        extra_unit_price::float8 AS "extraUnitPrice", image_url AS "imageUrl",
+        latitude, longitude, created_by AS "createdBy", created_at AS "createdAt"
+      FROM expenses WHERE trip_id = $1 ORDER BY created_at DESC, id DESC
+    `, [req.params.tripId]),
+  ])
   if (!trip) throw new HttpError(404, 'This trip no longer exists.')
 
-  const members = await all(`
-    SELECT m.id, m.name, m.user_id AS "userId",
-      COALESCE(SUM(es.quantity), 0)::int AS portions
-    FROM members m
-    LEFT JOIN expense_shares es ON es.member_id = m.id
-    LEFT JOIN expenses e ON e.id = es.expense_id
-    WHERE m.trip_id = $1
-    GROUP BY m.id, m.name, m.user_id, m.created_at
-    ORDER BY m.created_at
-  `, [req.params.tripId])
-
-  const expenses = await all(`
-    SELECT id, title, unit_price::float8 AS "unitPrice",
-      extra_unit_price::float8 AS "extraUnitPrice", image_url AS "imageUrl",
-      latitude, longitude, created_at AS "createdAt"
-    FROM expenses WHERE trip_id = $1 ORDER BY created_at DESC, id DESC
-  `, [req.params.tripId])
-  await Promise.all(expenses.map(async (expense) => {
-    expense.imageUrl = await resolveExpensePhotoUrl(expense.imageUrl)
-  }))
-
   if (expenses.length) {
-    const shares = await all(`
-      SELECT es.expense_id AS "expenseId", es.member_id AS "memberId",
-        m.name, es.quantity, es.extra_unit_price::float8 AS "extraUnitPrice"
-      FROM expense_shares es
-      JOIN members m ON m.id = es.member_id
-      WHERE es.expense_id = ANY($1::bigint[])
-      ORDER BY m.created_at
-    `, [expenses.map((expense) => expense.id)])
+    const [shares, photoUrls] = await Promise.all([
+      all(`
+        SELECT es.expense_id AS "expenseId", es.member_id AS "memberId",
+          m.name, es.quantity, es.extra_unit_price::float8 AS "extraUnitPrice"
+        FROM expense_shares es
+        JOIN members m ON m.id = es.member_id
+        WHERE es.expense_id = ANY($1::bigint[])
+        ORDER BY m.created_at
+      `, [expenses.map((expense) => expense.id)]),
+      resolveExpensePhotoUrls(expenses.map((expense) => expense.imageUrl)),
+    ])
+    expenses.forEach((expense, index) => {
+      expense.imageUrl = photoUrls[index]
+    })
     const sharesByExpense = new Map()
     const expensesById = new Map(expenses.map((expense) => [expense.id, expense]))
     const memberTotals = new Map()

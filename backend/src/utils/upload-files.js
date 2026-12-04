@@ -52,21 +52,32 @@ export async function uploadExpensePhoto(file) {
   return `${STORAGE_URL_PREFIX}${objectPath}`
 }
 
-export async function resolveExpensePhotoUrl(imageUrl) {
-  if (!imageUrl?.startsWith(STORAGE_URL_PREFIX)) {
-    if (imageUrl?.startsWith('/uploads/') && loadConfig().imageStorage === 'supabase') {
+export async function resolveExpensePhotoUrls(imageUrls) {
+  const config = loadConfig()
+  for (const imageUrl of imageUrls) {
+    if (imageUrl?.startsWith('/uploads/') && config.imageStorage === 'supabase') {
       throw new Error('A local expense photo still needs migration. Run "npm run migrate:photos" before deployment.')
     }
-    return imageUrl
   }
 
-  const { supabaseStorageBucket } = loadConfig()
+  const objectPaths = imageUrls
+    .filter((imageUrl) => imageUrl?.startsWith(STORAGE_URL_PREFIX))
+    .map(getObjectPath)
+  if (!objectPaths.length) return imageUrls
+
   const { data, error } = await getStorageClient()
     .storage
-    .from(supabaseStorageBucket)
-    .createSignedUrl(getObjectPath(imageUrl), SIGNED_URL_TTL_SECONDS)
-  if (error) throw new Error(`Could not create a private photo link: ${error.message}`)
-  return data.signedUrl
+    .from(config.supabaseStorageBucket)
+    .createSignedUrls(objectPaths, SIGNED_URL_TTL_SECONDS)
+  if (error) throw new Error(`Could not create private photo links: ${error.message}`)
+  const signedUrls = new Map(data.map((item) => [item.path, item.signedUrl]))
+
+  return imageUrls.map((imageUrl) => {
+    if (!imageUrl?.startsWith(STORAGE_URL_PREFIX)) return imageUrl
+    const signedUrl = signedUrls.get(getObjectPath(imageUrl))
+    if (!signedUrl) throw new Error('Supabase Storage did not return a signed link for an expense photo.')
+    return signedUrl
+  })
 }
 
 export async function removeExpensePhoto(imageUrl) {
@@ -88,3 +99,4 @@ export async function removeExpensePhoto(imageUrl) {
     if (error.code !== 'ENOENT') throw error
   }
 }
+

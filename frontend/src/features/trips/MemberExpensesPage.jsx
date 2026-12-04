@@ -1,5 +1,5 @@
 import { mediaUrl } from '../../lib/api'
-import { formatMoney } from '../../lib/formatters'
+import { formatDateTime, formatMoney } from '../../lib/formatters'
 
 export default function MemberExpensesPage({ member, expenses, onBack }) {
   const total = expenses.reduce((sum, expense) => sum + expense.personalShare.amount, 0)
@@ -37,7 +37,6 @@ export default function MemberExpensesPage({ member, expenses, onBack }) {
         {expenses.length ? (
           <div>
             {expenses.map((expense, index) => {
-              const date = new Date(expense.createdAt)
               const share = expense.personalShare
               return (
                 <article className="personal-expense-row" key={expense.id}>
@@ -50,13 +49,15 @@ export default function MemberExpensesPage({ member, expenses, onBack }) {
                     <strong>{expense.title}</strong>
                     <span>
                       {share.quantity} {share.quantity === 1 ? 'portion' : 'portions'}
-                      {share.quantity > 1 && share.extraUnitPrice != null && ` · extra ${formatMoney(share.extraUnitPrice)} each`}
+                      {` · regular ${formatMoney(expense.unitPrice)}`}
+                      {share.quantity > 1 && ` · extra ${formatMoney(share.extraUnitPrice ?? expense.unitPrice)} each`}
                     </span>
                     <small>
-                      {!Number.isNaN(date.getTime()) && date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                      {formatDateTime(expense.createdAt)}
                       {expense.latitude != null && (
-                        <> &nbsp;·&nbsp; <a href={`https://www.google.com/maps?q=${expense.latitude},${expense.longitude}`} target="_blank" rel="noreferrer">View location ↗</a></>
+                        <> &nbsp;·&nbsp; <a href={`https://www.google.com/maps?q=${expense.latitude},${expense.longitude}`} target="_blank" rel="noreferrer">Location ↗</a></>
                       )}
+                      {expense.latitude == null && ' · Location not saved'}
                     </small>
                   </div>
                   <strong className="personal-expense-amount">{formatMoney(share.amount)}</strong>

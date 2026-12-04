@@ -3,6 +3,7 @@ import { withTransaction } from '../db/transaction.js'
 import { asyncHandler } from '../utils/async-handler.js'
 import { HttpError } from '../utils/http-error.js'
 import { parseExpenseInput } from '../utils/expense-input.js'
+import { assertExpenseCreator } from '../utils/expense-permissions.js'
 import { removeExpensePhoto, uploadExpensePhoto } from '../utils/upload-files.js'
 
 async function validateExpense(req) {
@@ -28,10 +29,11 @@ export const saveExpense = asyncHandler(async (req, res) => {
       let id
       if (req.method === 'POST') {
         const result = await client.query(`
-          INSERT INTO expenses (trip_id, title, unit_price, extra_unit_price, image_url, latitude, longitude)
-          VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id
+          INSERT INTO expenses (trip_id, created_by, title, unit_price, extra_unit_price, image_url, latitude, longitude)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id
         `, [
           req.params.tripId,
+          req.user.id,
           data.title,
           data.unitPrice,
           data.extraUnitPrice,
@@ -98,10 +100,11 @@ export const deleteExpense = asyncHandler(async (req, res) => {
   let imageUrl
   const deleted = await withTransaction(async (client) => {
     const existing = await client.query(
-      'SELECT image_url AS "imageUrl" FROM expenses WHERE id = $1 AND trip_id = $2 FOR UPDATE',
+      'SELECT image_url AS "imageUrl", created_by AS "createdBy" FROM expenses WHERE id = $1 AND trip_id = $2 FOR UPDATE',
       [req.params.expenseId, req.params.tripId],
     )
     if (!existing.rows[0]) throw new HttpError(404, 'This expense no longer exists.')
+    assertExpenseCreator(existing.rows[0], req.user.id)
     imageUrl = existing.rows[0].imageUrl
     await client.query('DELETE FROM expenses WHERE id = $1', [req.params.expenseId])
     return true

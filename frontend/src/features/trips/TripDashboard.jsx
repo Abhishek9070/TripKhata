@@ -95,6 +95,7 @@ export default function TripDashboard({
               <div className="main-grid">
                 <ExpensePanel
                   expenses={expenses}
+                  user={user}
                   totalSpend={totalSpend}
                   onAddExpense={() => onSetDialog('expense')}
                   onEdit={(expenseId) => onSetDialog(`edit-${expenseId}`)}
@@ -190,14 +191,14 @@ function TripStats({ members, totalSpend, totalItems }) {
   )
 }
 
-function ExpensePanel({ expenses, totalSpend, onAddExpense, onEdit, onDelete }) {
+function ExpensePanel({ expenses, user, totalSpend, onAddExpense, onEdit, onDelete }) {
   return (
     <section className="expense-panel">
       <div className="panel-title"><span>RECENT BITES</span><span>{expenses.length} {expenses.length === 1 ? 'entry' : 'entries'}</span></div>
       {expenses.length ? (
         <div className="expense-list">
           {expenses.map((expense, index) => (
-            <ExpenseRow key={expense.id} expense={expense} index={index} onEdit={() => onEdit(expense.id)} onDelete={() => onDelete(expense)} />
+            <ExpenseRow key={expense.id} expense={expense} userId={user?.id} index={index} onEdit={() => onEdit(expense.id)} onDelete={() => onDelete(expense)} />
           ))}
         </div>
       ) : (

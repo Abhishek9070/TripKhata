@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { formatMoney } from '../../lib/formatters'
+import { formatDateTime, formatMoney } from '../../lib/formatters'
 import { mediaUrl } from '../../lib/api'
 
-export default function ExpenseRow({ expense, index, onEdit, onDelete }) {
+export default function ExpenseRow({ expense, userId, index, onEdit, onDelete }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const date = new Date(expense.createdAt)
+  const canDelete = expense.createdBy != null && String(expense.createdBy) === String(userId)
 
   return (
     <article className="expense-row">
@@ -18,7 +18,7 @@ export default function ExpenseRow({ expense, index, onEdit, onDelete }) {
           `${share.name}${share.quantity > 1 ? ` ×${share.quantity} (extra ${formatMoney(share.extraUnitPrice ?? expense.extraUnitPrice ?? expense.unitPrice)} each)` : ''}`
         )).join(' · ')}</span>
         <small>
-          {Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+          {formatDateTime(expense.createdAt)}
           {expense.latitude != null && <> &nbsp;·&nbsp; <a href={`https://www.google.com/maps?q=${expense.latitude},${expense.longitude}`} target="_blank" rel="noreferrer">View location ↗</a></>}
         </small>
       </div>
@@ -31,7 +31,7 @@ export default function ExpenseRow({ expense, index, onEdit, onDelete }) {
         {menuOpen && (
           <div className="expense-menu">
             <button onClick={() => { setMenuOpen(false); onEdit() }}>Edit portions</button>
-            <button className="delete-action" onClick={() => { setMenuOpen(false); onDelete() }}>Remove item</button>
+            {canDelete && <button className="delete-action" onClick={() => { setMenuOpen(false); onDelete() }}>Remove item</button>}
           </div>
         )}
       </div>

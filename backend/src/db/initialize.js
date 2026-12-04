@@ -11,6 +11,10 @@ export async function initializeDatabase() {
     ADD COLUMN IF NOT EXISTS extra_unit_price NUMERIC(12, 2)
   `)
   await pool.query(`
+    ALTER TABLE expenses
+    ADD COLUMN IF NOT EXISTS created_by BIGINT REFERENCES users(id) ON DELETE SET NULL
+  `)
+  await pool.query(`
     ALTER TABLE expense_shares
     ADD COLUMN IF NOT EXISTS extra_unit_price NUMERIC(12, 2)
   `)

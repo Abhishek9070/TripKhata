@@ -192,7 +192,7 @@ export default function App() {
     }
   }
 
-  async function saveExpense(event, existing) {
+  async function saveExpense(event, existing, selectedPhoto) {
     event.preventDefault()
     setBusy(true)
     const form = new FormData(event.currentTarget)
@@ -206,9 +206,7 @@ export default function App() {
     }))))
     if (form.get('latitude')) payload.append('latitude', form.get('latitude'))
     if (form.get('longitude')) payload.append('longitude', form.get('longitude'))
-    const cameraPhoto = form.get('cameraPhoto')
-    const uploadedPhoto = form.get('uploadedPhoto')
-    const photo = cameraPhoto?.size ? cameraPhoto : uploadedPhoto
+    const photo = selectedPhoto
     if (photo?.size) payload.append('photo', photo)
 
     try {

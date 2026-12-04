@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS members (
 CREATE TABLE IF NOT EXISTS expenses (
   id BIGSERIAL PRIMARY KEY,
   trip_id BIGINT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  created_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
   title VARCHAR(100) NOT NULL,
   unit_price NUMERIC(12, 2) NOT NULL CHECK (unit_price > 0),
   extra_unit_price NUMERIC(12, 2) CHECK (extra_unit_price IS NULL OR extra_unit_price > 0),

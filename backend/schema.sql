@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS expenses (
   trip_id BIGINT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
   title VARCHAR(100) NOT NULL,
   unit_price NUMERIC(12, 2) NOT NULL CHECK (unit_price > 0),
+  extra_unit_price NUMERIC(12, 2) CHECK (extra_unit_price IS NULL OR extra_unit_price > 0),
   image_url TEXT,
   latitude DOUBLE PRECISION,
   longitude DOUBLE PRECISION,
@@ -37,6 +38,7 @@ CREATE TABLE IF NOT EXISTS expense_shares (
   expense_id BIGINT NOT NULL REFERENCES expenses(id) ON DELETE CASCADE,
   member_id BIGINT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
   quantity INTEGER NOT NULL CHECK (quantity >= 0),
+  extra_unit_price NUMERIC(12, 2) CHECK (extra_unit_price IS NULL OR extra_unit_price > 0),
   PRIMARY KEY (expense_id, member_id)
 );
 

@@ -14,13 +14,18 @@ export default function ExpenseRow({ expense, index, onEdit, onDelete }) {
       </div>
       <div className="expense-description">
         <strong>{expense.title}</strong>
-        <span>{expense.shares.filter((share) => share.quantity > 0).map((share) => `${share.name}${share.quantity > 1 ? ` ×${share.quantity}` : ''}`).join(' · ')}</span>
+        <span>{expense.shares.filter((share) => share.quantity > 0).map((share) => (
+          `${share.name}${share.quantity > 1 ? ` ×${share.quantity} (extra ${formatMoney(share.extraUnitPrice ?? expense.extraUnitPrice ?? expense.unitPrice)} each)` : ''}`
+        )).join(' · ')}</span>
         <small>
           {Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
           {expense.latitude != null && <> &nbsp;·&nbsp; <a href={`https://www.google.com/maps?q=${expense.latitude},${expense.longitude}`} target="_blank" rel="noreferrer">View location ↗</a></>}
         </small>
       </div>
-      <div className="expense-price"><strong>{formatMoney(expense.total)}</strong><span>{formatMoney(expense.unitPrice)} / portion</span></div>
+      <div className="expense-price">
+        <strong>{formatMoney(expense.total)}</strong>
+        <span>{formatMoney(expense.unitPrice)} / regular</span>
+      </div>
       <div className="expense-menu-wrap">
         <button className="more-button" onClick={() => setMenuOpen((open) => !open)} aria-label={`Options for ${expense.title}`}>···</button>
         {menuOpen && (

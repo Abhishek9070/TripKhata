@@ -3,6 +3,7 @@ import { all, get, query } from '../db/pool.js'
 import { withTransaction } from '../db/transaction.js'
 import { asyncHandler } from '../utils/async-handler.js'
 import { HttpError } from '../utils/http-error.js'
+import { calculateShareAmount } from '../utils/expense-pricing.js'
 
 export const listTrips = asyncHandler(async (req, res) => {
   const trips = await all(`
@@ -88,8 +89,7 @@ export const getTrip = asyncHandler(async (req, res) => {
 
   const members = await all(`
     SELECT m.id, m.name, m.user_id AS "userId",
-      COALESCE(SUM(es.quantity), 0)::int AS portions,
-      COALESCE(SUM(es.quantity * e.unit_price), 0)::float8 AS total
+      COALESCE(SUM(es.quantity), 0)::int AS portions
     FROM members m
     LEFT JOIN expense_shares es ON es.member_id = m.id
     LEFT JOIN expenses e ON e.id = es.expense_id
@@ -99,7 +99,8 @@ export const getTrip = asyncHandler(async (req, res) => {
   `, [req.params.tripId])
 
   const expenses = await all(`
-    SELECT id, title, unit_price::float8 AS "unitPrice", image_url AS "imageUrl",
+    SELECT id, title, unit_price::float8 AS "unitPrice",
+      extra_unit_price::float8 AS "extraUnitPrice", image_url AS "imageUrl",
       latitude, longitude, created_at AS "createdAt"
     FROM expenses WHERE trip_id = $1 ORDER BY created_at DESC, id DESC
   `, [req.params.tripId])
@@ -107,15 +108,27 @@ export const getTrip = asyncHandler(async (req, res) => {
   if (expenses.length) {
     const shares = await all(`
       SELECT es.expense_id AS "expenseId", es.member_id AS "memberId",
-        m.name, es.quantity
+        m.name, es.quantity, es.extra_unit_price::float8 AS "extraUnitPrice"
       FROM expense_shares es
       JOIN members m ON m.id = es.member_id
       WHERE es.expense_id = ANY($1::bigint[])
       ORDER BY m.created_at
     `, [expenses.map((expense) => expense.id)])
     const sharesByExpense = new Map()
+    const expensesById = new Map(expenses.map((expense) => [expense.id, expense]))
+    const memberTotals = new Map()
 
     for (const share of shares) {
+      const expense = expensesById.get(share.expenseId)
+      share.amount = calculateShareAmount(
+        share.quantity,
+        expense.unitPrice,
+        share.extraUnitPrice
+          ?? (share.quantity > 1 ? expense.extraUnitPrice : null)
+          ?? expense.unitPrice,
+      )
+      share.extraUnitPrice ??= share.quantity > 1 ? expense.extraUnitPrice : null
+      memberTotals.set(share.memberId, (memberTotals.get(share.memberId) || 0) + share.amount)
       const current = sharesByExpense.get(share.expenseId) || []
       current.push(share)
       sharesByExpense.set(share.expenseId, current)
@@ -124,10 +137,12 @@ export const getTrip = asyncHandler(async (req, res) => {
     for (const expense of expenses) {
       expense.shares = sharesByExpense.get(expense.id) || []
       expense.totalQuantity = expense.shares.reduce((total, share) => total + share.quantity, 0)
-      expense.total = expense.unitPrice * expense.totalQuantity
+      expense.total = expense.shares.reduce((total, share) => total + share.amount, 0)
     }
+    for (const member of members) member.total = memberTotals.get(member.id) || 0
   } else {
     for (const expense of expenses) expense.shares = []
+    for (const member of members) member.total = 0
   }
 
   res.json({ trip: { ...trip, members, expenses } })

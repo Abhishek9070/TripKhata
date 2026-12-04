@@ -34,5 +34,6 @@ Uploaded food photos are stored locally in `backend/uploads/` for now. This is s
 
 - Register, create a trip, and share its invite code.
 - Friends can register and join with the code; if the leader added their name first, joining links their account to that existing member.
-- Add food or drinks with a per-portion price, photo, and the portions each person had.
+- Add food or drinks with a regular portion price and an optional extra-portion price entered separately for each person, plus a photo and each person's quantity.
+- Select a member in the trip roster to open a personal page showing only expenses assigned to them.
 - Signed-in trip members can edit or remove expenses. Per-person and group totals update from the portions recorded.

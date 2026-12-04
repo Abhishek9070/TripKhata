@@ -121,13 +121,15 @@ button { cursor: pointer; }
 .right-rail { display: grid; gap: 12px; }
 .members-panel .panel-title { min-height: 43px; }
 .member-list { padding: 2px 13px 0; }
-.member-row { min-height: 52px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #f3f1ea; }
+.member-row { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 8px; padding: 0; border: 0; border-bottom: 1px solid #f3f1ea; background: transparent; text-align: left; }
+.member-row:hover .member-open, .member-row:focus-visible .member-open { color: #43583d; }
 .member-row .avatar { width: 30px; height: 30px; font-size: 8px; }
 .member-info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
 .member-info strong { display: flex; align-items: center; gap: 5px; color: #494a40; font-size: 9px; }
 .member-info strong small { padding: 2px 3px; border-radius: 2px; background: #edf0e7; color: #738065; font-size: 6px; letter-spacing: .4px; }
 .member-info > span { color: #9a998d; font-size: 8px; }
 .member-total { color: #48543f; font-size: 10px; }
+.member-open { color: #a1a195; font-size: 12px; }
 .panel-foot { padding: 10px 13px 12px; color: #a09f92; font-size: 8px; }
 .best-bite { padding: 13px; border: 1px solid #ebe8de; border-radius: 5px; background: #f4f1e8; }
 .best-bite .eyebrow { font-size: 8px; }
@@ -146,6 +148,31 @@ button { cursor: pointer; }
 .share-note strong { color: #48563f; font-weight: 600; }
 .page-footer { margin-top: 23px; display: flex; justify-content: space-between; color: #a5a497; font-size: 7px; font-weight: 600; letter-spacing: .8px; }
 .page-footer strong { color: #68765d; }
+.personal-page { max-width: 930px; margin: 0 auto; }
+.personal-back { min-height: 33px; margin-bottom: 24px; gap: 8px; font-size: 10px; }
+.personal-heading { margin-bottom: 22px; }
+.personal-heading h1 { margin: 8px 0 5px; color: #30362c; font-family: 'Playfair Display', serif; font-size: clamp(29px, 3vw, 38px); font-weight: 500; }
+.personal-heading p { margin: 0; color: #898a7e; font-size: 11px; }
+.personal-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 22px; }
+.personal-summary article { min-height: 90px; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 15px 17px; border: 1px solid #eeece4; border-radius: 5px; background: #fffefa; }
+.personal-summary article > span { color: #858879; font-size: 8px; font-weight: 700; letter-spacing: 1px; }
+.personal-summary article > strong { color: #394733; font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 500; }
+.personal-expense-panel { overflow: hidden; border: 1px solid #eeece4; border-radius: 5px; background: #fffefa; }
+.personal-expense-row { min-height: 78px; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 11px 15px; border-bottom: 1px solid #f2f0e9; }
+.personal-expense-thumb { width: 52px; height: 52px; display: grid; place-items: center; overflow: hidden; border-radius: 4px; background: #f1eee4; color: #70765d; font-size: 22px; }
+.personal-expense-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.personal-expense-details { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.personal-expense-details > strong { overflow: hidden; color: #41443a; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.personal-expense-details > span { color: #7f8075; font-size: 9px; }
+.personal-expense-details > small { color: #a1a195; font-size: 8px; }
+.personal-expense-details a { color: #6a805e; text-decoration: none; }
+.personal-expense-amount { color: #3e4737; font-size: 12px; }
+.personal-empty { min-height: 225px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 25px; text-align: center; }
+.personal-empty > span { font-size: 32px; }
+.personal-empty h2 { margin: 10px 0 4px; color: #3c4437; font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 500; }
+.personal-empty p { margin: 0; color: #909084; font-size: 10px; }
+.personal-total-line { min-height: 45px; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; color: #858579; font-size: 10px; }
+.personal-total-line strong { color: #43513d; font-size: 13px; }
 .notice { margin: 0 0 14px; padding: 10px 12px; display: flex; justify-content: space-between; border: 1px solid #dfe8d8; border-radius: 4px; background: #edf3e8; color: #526647; font-size: 11px; }
 .notice button { border: 0; background: none; color: inherit; font-size: 17px; line-height: 1; }
 
@@ -171,6 +198,9 @@ button { cursor: pointer; }
 .portion-row { min-height: 43px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #f1efe8; }
 .portion-row .avatar { width: 27px; height: 27px; font-size: 7px; }
 .portion-row > strong { flex: 1; color: #4c4e44; font-size: 10px; font-weight: 500; }
+.stack-form .portion-extra-price { width: 82px; height: 27px; padding: 0 6px; border: 1px solid #e6e7dc; border-radius: 4px; background: #fffefa; color: #555b4d; font-size: 8px; }
+.stack-form .portion-extra-price::placeholder { color: #a5a598; font-size: 7px; }
+.portion-charge { color: #73796a; font-size: 8px; white-space: nowrap; }
 .quantity-control { display: flex; align-items: center; gap: 9px; }
 .quantity-control button { width: 25px; height: 25px; border: 1px solid #e6e7dc; border-radius: 50%; background: #f4f4ed; color: #58664f; font-size: 14px; line-height: 1; }
 .quantity-control span { min-width: 12px; color: #485041; text-align: center; font-size: 10px; font-weight: 600; }
@@ -255,6 +285,13 @@ button { cursor: pointer; }
   .stat-card > p { font-size: 7px; }
   .section-heading { margin-top: 28px; }
   .section-heading h2 { font-size: 19px; }
+  .personal-page { padding-top: 3px; }
+  .personal-summary { gap: 7px; }
+  .personal-summary article { min-height: 82px; padding: 11px 9px; }
+  .personal-summary article > span { font-size: 7px; letter-spacing: .5px; }
+  .personal-summary article > strong { font-size: 21px; }
+  .personal-expense-row { grid-template-columns: 46px minmax(0, 1fr) auto; gap: 9px; padding-right: 10px; padding-left: 10px; }
+  .personal-expense-thumb { width: 45px; height: 45px; }
   .add-expense { gap: 7px; padding: 0 10px; font-size: 9px; }
   .main-grid { grid-template-columns: 1fr; }
   .right-rail { grid-template-columns: 1fr 1fr; align-items: start; }
@@ -283,6 +320,9 @@ button { cursor: pointer; }
   .add-person:first-letter { font-size: 15px; }
   .expense-row { grid-template-columns: 42px minmax(65px, 1fr) auto 17px; gap: 7px; }
   .expense-thumb { width: 41px; height: 41px; }
+  .personal-expense-row { grid-template-columns: 41px minmax(0, 1fr) auto; gap: 7px; padding-right: 8px; padding-left: 8px; }
+  .personal-expense-thumb { width: 40px; height: 40px; }
+  .personal-expense-amount { font-size: 10px; }
   .expense-description > span { max-width: 150px; }
   .receipt-footer { padding: 0 9px; font-size: 6px; }
   .right-rail { grid-template-columns: 1fr; }

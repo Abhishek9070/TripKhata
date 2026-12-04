@@ -17,8 +17,32 @@ export default function ExpenseDialog({ trip, expense, onClose, onSubmit, busy }
         || (member.id === trip.members[0]?.id && !expense ? 1 : 0),
     ]),
   ))
+  const [extraPrices, setExtraPrices] = useState(() => Object.fromEntries(
+    trip.members.map((member) => {
+      const share = expense?.shares.find((item) => item.memberId === member.id)
+      const legacyPrice = share?.quantity > 1 ? expense?.extraUnitPrice : null
+      return [member.id, share?.extraUnitPrice ?? legacyPrice ?? '']
+    }),
+  ))
   const [unitPrice, setUnitPrice] = useState(expense?.unitPrice ?? '')
   const totalPortions = Object.values(quantities).reduce((sum, value) => sum + Number(value || 0), 0)
+  const regularPrice = Number(unitPrice || 0)
+  const invalidExtraPrice = trip.members.some((member) => {
+    const rawPrice = extraPrices[member.id]
+    if (rawPrice === '' || rawPrice == null) return false
+    const price = Number(rawPrice)
+    return !Number.isFinite(price) || price <= 0 || price > regularPrice
+  })
+  function getMemberAmount(memberId) {
+    const quantity = quantities[memberId]
+    if (quantity <= 0) return 0
+    const enteredExtraPrice = Number(extraPrices[memberId])
+    const extraPrice = Number.isFinite(enteredExtraPrice) && enteredExtraPrice > 0
+      ? enteredExtraPrice
+      : regularPrice
+    return regularPrice + (quantity - 1) * extraPrice
+  }
+  const totalAmount = trip.members.reduce((total, member) => total + getMemberAmount(member.id), 0)
 
   function captureLocation() {
     if (!navigator.geolocation) {
@@ -48,18 +72,31 @@ export default function ExpenseDialog({ trip, expense, onClose, onSubmit, busy }
       onSubmit={(event) => onSubmit(event, expense)}
       busy={busy}
       submitLabel={expense ? 'Save changes' : 'Add to the khata'}
-      submitDisabled={!totalPortions}
+      submitDisabled={!totalPortions || invalidExtraPrice}
     >
       <div className="form-pair">
         <label>Food or drink<input name="title" placeholder="e.g. Extra kachori" defaultValue={expense?.title || ''} required maxLength="100" autoFocus /></label>
-        <label>Price per portion<input name="unitPrice" type="number" placeholder="0.00" value={unitPrice} onChange={(event) => setUnitPrice(event.target.value)} required min="0.01" step="0.01" /></label>
+        <label>Regular portion price<input name="unitPrice" type="number" placeholder="0.00" value={unitPrice} onChange={(event) => setUnitPrice(event.target.value)} required min="0.01" step="0.01" /></label>
       </div>
       <fieldset className="portion-field">
-        <legend>WHO HAD SOME? <span>Tap + for extra portions</span></legend>
+        <legend>WHO HAD SOME? <span>ENTER AN EXTRA PRICE FOR EACH PERSON</span></legend>
         {trip.members.map((member, index) => (
           <div className="portion-row" key={member.id}>
             <span className="avatar" style={{ backgroundColor: avatarColors[index % avatarColors.length] }}>{getInitials(member.name)}</span>
             <strong>{member.name}</strong>
+            <input
+              className="portion-extra-price"
+              name={`member-extra-${member.id}`}
+              type="number"
+              aria-label={`Price per extra portion for ${member.name}`}
+              placeholder="extra ₹"
+              value={extraPrices[member.id]}
+              onChange={(event) => setExtraPrices((current) => ({ ...current, [member.id]: event.target.value }))}
+              min="0.01"
+              max={regularPrice || undefined}
+              step="0.01"
+            />
+            <small className="portion-charge">{formatMoney(getMemberAmount(member.id))}</small>
             <div className="quantity-control">
               <button type="button" aria-label={`Remove one portion for ${member.name}`} onClick={() => setQuantities((current) => ({ ...current, [member.id]: Math.max(0, current[member.id] - 1) }))}>−</button>
               <span>{quantities[member.id]}</span>
@@ -69,6 +106,7 @@ export default function ExpenseDialog({ trip, expense, onClose, onSubmit, busy }
         ))}
       </fieldset>
       {!totalPortions && <p className="form-error">Add at least one portion to continue.</p>}
+      {invalidExtraPrice && <p className="form-error">Extra portions must cost no more than a regular portion.</p>}
       {trip.members.map((member) => <input key={member.id} type="hidden" name={`member-${member.id}`} value={quantities[member.id]} />)}
       <div className="photo-location-row">
         <label className="photo-upload">
@@ -95,7 +133,7 @@ export default function ExpenseDialog({ trip, expense, onClose, onSubmit, busy }
       <input type="hidden" name="longitude" value={location?.longitude ?? ''} />
       <div className="expense-total-line">
         <span>Shared total <small>({totalPortions} portions)</small></span>
-        <strong>{formatMoney(Number(unitPrice || 0) * totalPortions)}</strong>
+        <strong>{formatMoney(totalAmount)}</strong>
       </div>
     </FormDialog>
   )

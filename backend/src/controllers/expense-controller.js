@@ -25,12 +25,13 @@ export const saveExpense = asyncHandler(async (req, res) => {
     let id
     if (req.method === 'POST') {
       const result = await client.query(`
-        INSERT INTO expenses (trip_id, title, unit_price, image_url, latitude, longitude)
-        VALUES ($1, $2, $3, $4, $5, $6) RETURNING id
+        INSERT INTO expenses (trip_id, title, unit_price, extra_unit_price, image_url, latitude, longitude)
+        VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id
       `, [
         req.params.tripId,
         data.title,
         data.unitPrice,
+        data.extraUnitPrice,
         req.file ? `/uploads/${req.file.filename}` : null,
         data.latitude,
         data.longitude,
@@ -47,11 +48,13 @@ export const saveExpense = asyncHandler(async (req, res) => {
       previousImageUrl = req.file ? existing.rows[0].imageUrl : null
       await client.query(`
         UPDATE expenses
-        SET title = $1, unit_price = $2, image_url = $3, latitude = $4, longitude = $5
-        WHERE id = $6
+        SET title = $1, unit_price = $2, extra_unit_price = $3, image_url = $4,
+          latitude = $5, longitude = $6
+        WHERE id = $7
       `, [
         data.title,
         data.unitPrice,
+        data.extraUnitPrice,
         req.file ? `/uploads/${req.file.filename}` : existing.rows[0].imageUrl,
         data.latitude,
         data.longitude,
@@ -63,8 +66,9 @@ export const saveExpense = asyncHandler(async (req, res) => {
     for (const share of data.shares) {
       if (Number(share.quantity) > 0) {
         await client.query(
-          'INSERT INTO expense_shares (expense_id, member_id, quantity) VALUES ($1, $2, $3)',
-          [id, Number(share.memberId), Number(share.quantity)],
+          `INSERT INTO expense_shares (expense_id, member_id, quantity, extra_unit_price)
+           VALUES ($1, $2, $3, $4)`,
+          [id, Number(share.memberId), Number(share.quantity), share.extraUnitPrice],
         )
       }
     }

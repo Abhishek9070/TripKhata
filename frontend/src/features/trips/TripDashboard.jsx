@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import ExpenseDialog from '../expenses/ExpenseDialog'
 import ExpenseRow from '../expenses/ExpenseRow'
 import FormDialog from '../../components/shared/FormDialog'
+import MemberExpensesPage from './MemberExpensesPage'
 import { mediaUrl } from '../../lib/api'
 import { avatarColors, formatMoney, getInitials } from '../../lib/formatters'
 
@@ -22,8 +24,16 @@ export default function TripDashboard({
   onSaveExpense,
   onDeleteExpense,
 }) {
+  const [viewingMemberId, setViewingMemberId] = useState(null)
   const members = trip.members || []
   const expenses = trip.expenses || []
+  const viewingMember = members.find((member) => String(member.id) === String(viewingMemberId))
+  const personalExpenses = viewingMember
+    ? expenses.flatMap((expense) => {
+      const share = expense.shares.find((item) => String(item.memberId) === String(viewingMember.id))
+      return share?.quantity > 0 ? [{ ...expense, personalShare: share }] : []
+    })
+    : []
   const totalSpend = expenses.reduce((sum, item) => sum + item.total, 0)
   const totalItems = expenses.reduce((sum, item) => sum + item.totalQuantity, 0)
   const bestBite = expenses.reduce((best, item) => item.total > (best?.total || 0) ? item : best, null)
@@ -39,7 +49,7 @@ export default function TripDashboard({
         <div className="side-label">YOUR CREWS <button aria-label="Create a trip" onClick={() => onSetDialog('create')}>＋</button></div>
         <div className="trip-switcher">
           {trips.map((item) => (
-            <button key={item.id} className={`trip-switch ${item.id === trip.id ? 'active' : ''}`} onClick={() => onSelectTrip(item.id)}>
+            <button key={item.id} className={`trip-switch ${item.id === trip.id ? 'active' : ''}`} onClick={() => { setViewingMemberId(null); onSelectTrip(item.id) }}>
               <span className="trip-glyph">✳</span><span>{item.name}</span>{item.id === trip.id && <i />}
             </button>
           ))}
@@ -58,7 +68,7 @@ export default function TripDashboard({
       <main className="dashboard">
         <header className="topbar">
           <div className="mobile-brand"><span className="brand-mark">tk</span><span>tripkhata</span></div>
-          <div className="breadcrumb"><span>Your crews</span><b> / </b><strong>{trip.name}</strong></div>
+          <div className="breadcrumb"><span>Your crews</span><b> / </b><strong>{viewingMember ? `${viewingMember.name}'s expenses` : trip.name}</strong></div>
           <div className="top-actions">
             <span className="live-dot" /> <span className="live-label">SAVED AS YOU GO</span>
             <button className="invite-button" onClick={onCopyInvite}>Invite friends <span>↗</span></button>
@@ -67,30 +77,45 @@ export default function TripDashboard({
 
         <div className="content">
           {notice && <div className="notice" role="status">{notice}<button onClick={onDismissNotice} aria-label="Dismiss">×</button></div>}
-          <TripHeading trip={trip} memberCount={members.length} onAddFriend={() => onSetDialog('member')} />
-          <TripStats members={members} totalSpend={totalSpend} totalItems={totalItems} />
-          <section className="section-heading">
-            <div><span className="eyebrow">THE STORY SO FAR</span><h2>Every bite, accounted for.</h2></div>
-            <button className="button button-dark add-expense" onClick={() => onSetDialog('expense')}>＋ &nbsp;Add an expense</button>
-          </section>
-          <div className="main-grid">
-            <ExpensePanel
-              expenses={expenses}
-              totalSpend={totalSpend}
-              onAddExpense={() => onSetDialog('expense')}
-              onEdit={(expenseId) => onSetDialog(`edit-${expenseId}`)}
-              onDelete={onDeleteExpense}
+          {viewingMember ? (
+            <MemberExpensesPage
+              member={viewingMember}
+              expenses={personalExpenses}
+              onBack={() => setViewingMemberId(null)}
             />
-            <aside className="right-rail">
-              <MemberPanel members={sortedMembers} user={user} onAddMember={() => onSetDialog('member')} />
-              <BestBite expense={bestBite} />
-              <div className="share-note"><span>✳</span><p>Extra kachori?<br /><strong>Just add another portion.</strong></p></div>
-            </aside>
-          </div>
-          <footer className="page-footer">
-            <span>MADE FOR THE LITTLE MOMENTS BETWEEN THE BIG ONES.</span>
-            <span>✳ &nbsp; YOUR INVITE CODE: <strong>{trip.inviteCode}</strong></span>
-          </footer>
+          ) : (
+            <>
+              <TripHeading trip={trip} memberCount={members.length} onAddFriend={() => onSetDialog('member')} />
+              <TripStats members={members} totalSpend={totalSpend} totalItems={totalItems} />
+              <section className="section-heading">
+                <div><span className="eyebrow">THE STORY SO FAR</span><h2>Every bite, accounted for.</h2></div>
+                <button className="button button-dark add-expense" onClick={() => onSetDialog('expense')}>＋ &nbsp;Add an expense</button>
+              </section>
+              <div className="main-grid">
+                <ExpensePanel
+                  expenses={expenses}
+                  totalSpend={totalSpend}
+                  onAddExpense={() => onSetDialog('expense')}
+                  onEdit={(expenseId) => onSetDialog(`edit-${expenseId}`)}
+                  onDelete={onDeleteExpense}
+                />
+                <aside className="right-rail">
+                  <MemberPanel
+                    members={sortedMembers}
+                    user={user}
+                    onAddMember={() => onSetDialog('member')}
+                    onViewMember={(member) => setViewingMemberId(member.id)}
+                  />
+                  <BestBite expense={bestBite} />
+                  <div className="share-note"><span>✳</span><p>Extra kachori?<br /><strong>Set a lower price for extras.</strong></p></div>
+                </aside>
+              </div>
+              <footer className="page-footer">
+                <span>MADE FOR THE LITTLE MOMENTS BETWEEN THE BIG ONES.</span>
+                <span>✳ &nbsp; YOUR INVITE CODE: <strong>{trip.inviteCode}</strong></span>
+              </footer>
+            </>
+          )}
         </div>
       </main>
 
@@ -187,20 +212,21 @@ function ExpensePanel({ expenses, totalSpend, onAddExpense, onEdit, onDelete }) 
   )
 }
 
-function MemberPanel({ members, user, onAddMember }) {
+function MemberPanel({ members, user, onAddMember, onViewMember }) {
   return (
     <section className="members-panel">
       <div className="panel-title"><span>WHO HAD WHAT</span><button onClick={onAddMember} aria-label="Add a friend">＋</button></div>
       <div className="member-list">
         {members.map((member, index) => (
-          <div className="member-row" key={member.id}>
+          <button className="member-row" key={member.id} type="button" onClick={() => onViewMember(member)} aria-label={`View ${member.name}'s expenses`}>
             <span className="avatar" style={{ backgroundColor: avatarColors[index % avatarColors.length] }}>{getInitials(member.name)}</span>
             <span className="member-info">
               <strong>{member.name}{member.userId === user?.id && <small>YOU</small>}</strong>
               <span>{member.portions} {member.portions === 1 ? 'portion' : 'portions'}</span>
             </span>
             <strong className="member-total">{formatMoney(member.total)}</strong>
-          </div>
+            <span className="member-open" aria-hidden="true">↗</span>
+          </button>
         ))}
       </div>
       <div className="panel-foot">Everyone can edit portions as you go.</div>

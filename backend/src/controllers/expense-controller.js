@@ -44,10 +44,11 @@ export const saveExpense = asyncHandler(async (req, res) => {
         id = result.rows[0].id
       } else {
         const existing = await client.query(
-          'SELECT id, image_url AS "imageUrl" FROM expenses WHERE id = $1 AND trip_id = $2 FOR UPDATE',
+          'SELECT id, image_url AS "imageUrl", created_by AS "createdBy" FROM expenses WHERE id = $1 AND trip_id = $2 FOR UPDATE',
           [req.params.expenseId, req.params.tripId],
         )
         if (!existing.rows[0]) throw new HttpError(404, 'This expense no longer exists.')
+        assertExpenseCreator(existing.rows[0], req.user.id)
 
         id = existing.rows[0].id
         previousImageUrl = req.file ? existing.rows[0].imageUrl : null

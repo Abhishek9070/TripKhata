@@ -4,7 +4,7 @@ import { mediaUrl } from '../../lib/api'
 
 export default function ExpenseRow({ expense, userId, index, onEdit, onDelete }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const canDelete = expense.createdBy != null && String(expense.createdBy) === String(userId)
+  const canManage = expense.createdBy != null && userId != null && String(expense.createdBy) === String(userId)
 
   return (
     <article className="expense-row">
@@ -27,12 +27,16 @@ export default function ExpenseRow({ expense, userId, index, onEdit, onDelete })
         <span>{formatMoney(expense.unitPrice)} / regular</span>
       </div>
       <div className="expense-menu-wrap">
-        <button className="more-button" onClick={() => setMenuOpen((open) => !open)} aria-label={`Options for ${expense.title}`}>···</button>
-        {menuOpen && (
-          <div className="expense-menu">
-            <button onClick={() => { setMenuOpen(false); onEdit() }}>Edit portions</button>
-            {canDelete && <button className="delete-action" onClick={() => { setMenuOpen(false); onDelete() }}>Remove item</button>}
-          </div>
+        {canManage && (
+          <>
+            <button className="more-button" onClick={() => setMenuOpen((open) => !open)} aria-label={`Options for ${expense.title}`}>···</button>
+            {menuOpen && (
+              <div className="expense-menu">
+                <button onClick={() => { setMenuOpen(false); onEdit() }}>Edit portions</button>
+                <button className="delete-action" onClick={() => { setMenuOpen(false); onDelete() }}>Remove item</button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </article>

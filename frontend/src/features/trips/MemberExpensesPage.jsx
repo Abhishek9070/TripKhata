@@ -50,7 +50,7 @@ export default function MemberExpensesPage({ member, expenses, onBack }) {
                     <span>
                       {share.quantity} {share.quantity === 1 ? 'portion' : 'portions'}
                       {` · regular ${formatMoney(expense.unitPrice)}`}
-                      {share.quantity > 1 && ` · extra ${formatMoney(share.extraUnitPrice ?? expense.unitPrice)} each`}
+                      {share.extraCharge > 0 && ` · extra charge ${formatMoney(share.extraCharge)}`}
                     </span>
                     <small>
                       {formatDateTime(expense.createdAt)}

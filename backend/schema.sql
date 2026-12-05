@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS expense_shares (
   member_id BIGINT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
   quantity INTEGER NOT NULL CHECK (quantity >= 0),
   extra_unit_price NUMERIC(12, 2) CHECK (extra_unit_price IS NULL OR extra_unit_price > 0),
+  extra_charge NUMERIC(12, 2) CHECK (extra_charge IS NULL OR extra_charge > 0),
   PRIMARY KEY (expense_id, member_id)
 );
 

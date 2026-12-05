@@ -15,7 +15,7 @@ export default function ExpenseRow({ expense, userId, index, onEdit, onDelete })
       <div className="expense-description">
         <strong>{expense.title}</strong>
         <span>{expense.shares.filter((share) => share.quantity > 0).map((share) => (
-          `${share.name}${share.quantity > 1 ? ` ×${share.quantity} (extra ${formatMoney(share.extraUnitPrice ?? expense.extraUnitPrice ?? expense.unitPrice)} each)` : ''}`
+          `${share.name}${share.quantity > 1 ? ` ×${share.quantity}` : ''}${share.extraCharge > 0 ? ` (+ ${formatMoney(share.extraCharge)} extra)` : ''}`
         )).join(' · ')}</span>
         <small>
           {formatDateTime(expense.createdAt)}

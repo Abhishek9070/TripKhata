@@ -235,7 +235,7 @@ export default function App() {
     payload.append('shares', JSON.stringify(trip.members.map((member) => ({
       memberId: member.id,
       quantity: Math.max(0, Number(form.get(`member-${member.id}`) || 0)),
-      extraUnitPrice: form.get(`member-extra-${member.id}`) || null,
+      extraCharge: form.get(`member-extra-charge-${member.id}`) || null,
     }))))
     if (form.get('latitude')) payload.append('latitude', form.get('latitude'))
     if (form.get('longitude')) payload.append('longitude', form.get('longitude'))

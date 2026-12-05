@@ -29,14 +29,13 @@ export const saveExpense = asyncHandler(async (req, res) => {
       let id
       if (req.method === 'POST') {
         const result = await client.query(`
-          INSERT INTO expenses (trip_id, created_by, title, unit_price, extra_unit_price, image_url, latitude, longitude)
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id
+          INSERT INTO expenses (trip_id, created_by, title, unit_price, image_url, latitude, longitude)
+          VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id
         `, [
           req.params.tripId,
           req.user.id,
           data.title,
           data.unitPrice,
-          data.extraUnitPrice,
           imageUrl,
           data.latitude,
           data.longitude,
@@ -54,13 +53,12 @@ export const saveExpense = asyncHandler(async (req, res) => {
         previousImageUrl = req.file ? existing.rows[0].imageUrl : null
         await client.query(`
           UPDATE expenses
-          SET title = $1, unit_price = $2, extra_unit_price = $3, image_url = $4,
-            latitude = $5, longitude = $6
-          WHERE id = $7
+          SET title = $1, unit_price = $2, image_url = $3,
+            latitude = $4, longitude = $5
+          WHERE id = $6
         `, [
           data.title,
           data.unitPrice,
-          data.extraUnitPrice,
           imageUrl || existing.rows[0].imageUrl,
           data.latitude,
           data.longitude,
@@ -72,9 +70,9 @@ export const saveExpense = asyncHandler(async (req, res) => {
       for (const share of data.shares) {
         if (Number(share.quantity) > 0) {
           await client.query(
-            `INSERT INTO expense_shares (expense_id, member_id, quantity, extra_unit_price)
+            `INSERT INTO expense_shares (expense_id, member_id, quantity, extra_charge)
              VALUES ($1, $2, $3, $4)`,
-            [id, Number(share.memberId), Number(share.quantity), share.extraUnitPrice],
+            [id, Number(share.memberId), Number(share.quantity), share.extraCharge],
           )
         }
       }

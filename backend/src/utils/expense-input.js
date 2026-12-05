@@ -11,9 +11,7 @@ function parseShares(value) {
 export function parseExpenseInput(body) {
   const title = String(body.title || '').trim()
   const unitPrice = Number(body.unitPrice)
-  const legacyExtraUnitPrice = body.extraUnitPrice == null || body.extraUnitPrice === ''
-    ? null
-    : Number(body.extraUnitPrice)
+  const legacyExtraUnitPrice = body.extraUnitPrice == null || body.extraUnitPrice === '' ? null : Number(body.extraUnitPrice)
   const shares = parseShares(body.shares)
   if (title.length < 1 || title.length > 100 || !Number.isFinite(unitPrice) || unitPrice <= 0 || unitPrice > 10000000) {
     throw new HttpError(400, 'Enter a food or drink name and a valid price per portion.')
@@ -33,22 +31,34 @@ export function parseExpenseInput(body) {
     }
     const memberId = Number(share.memberId)
     const quantity = Number(share.quantity)
-    const rawExtraUnitPrice = Object.hasOwn(share, 'extraUnitPrice')
+    const rawLegacyExtraUnitPrice = Object.hasOwn(share, 'extraUnitPrice')
       ? share.extraUnitPrice
       : legacyExtraUnitPrice
-    const extraUnitPrice = rawExtraUnitPrice == null || rawExtraUnitPrice === ''
+    const legacyExtraUnitPriceForShare = rawLegacyExtraUnitPrice == null || rawLegacyExtraUnitPrice === ''
       ? null
-      : Number(rawExtraUnitPrice)
+      : Number(rawLegacyExtraUnitPrice)
+    const rawExtraCharge = Object.hasOwn(share, 'extraCharge') ? share.extraCharge : null
+    const enteredExtraCharge = rawExtraCharge == null || rawExtraCharge === '' ? null : Number(rawExtraCharge)
     if (!Number.isSafeInteger(memberId) || memberId <= 0 || memberIds.has(memberId)
       || !Number.isInteger(quantity) || quantity < 0 || quantity > 999) {
       throw new HttpError(400, 'One or more portion selections are invalid.')
     }
-    if (extraUnitPrice !== null
-      && (!Number.isFinite(extraUnitPrice) || extraUnitPrice <= 0 || extraUnitPrice > unitPrice)) {
+    if (legacyExtraUnitPriceForShare !== null
+      && (!Number.isFinite(legacyExtraUnitPriceForShare)
+        || legacyExtraUnitPriceForShare <= 0
+        || legacyExtraUnitPriceForShare > unitPrice)) {
       throw new HttpError(400, 'Each extra portion price must be positive and no more than the regular portion price.')
     }
+    if (enteredExtraCharge !== null
+      && (!Number.isFinite(enteredExtraCharge) || enteredExtraCharge <= 0 || enteredExtraCharge > 10000000)) {
+      throw new HttpError(400, 'Each extra charge must be positive and no more than 10000000.')
+    }
+    const extraCharge = enteredExtraCharge
+      ?? (legacyExtraUnitPriceForShare && quantity > 1
+        ? Math.round((quantity - 1) * legacyExtraUnitPriceForShare * 100) / 100
+        : null)
     memberIds.add(memberId)
-    return { memberId, quantity, extraUnitPrice }
+    return { memberId, quantity, extraCharge }
   })
   if (!parsedShares.some((share) => share.quantity > 0)) {
     throw new HttpError(400, 'Add at least one portion.')
@@ -64,5 +74,5 @@ export function parseExpenseInput(body) {
     throw new HttpError(400, 'The location coordinates are invalid.')
   }
 
-  return { title, unitPrice, extraUnitPrice: legacyExtraUnitPrice, shares: parsedShares, latitude, longitude }
+  return { title, unitPrice, shares: parsedShares, latitude, longitude }
 }

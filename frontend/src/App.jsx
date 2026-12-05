@@ -3,6 +3,7 @@ import AuthPage from './features/auth/AuthPage'
 import TripDashboard from './features/trips/TripDashboard'
 import WelcomePage from './features/trips/WelcomePage'
 import LoadingScreen from './components/shared/LoadingScreen'
+import { AppProvider } from './contexts/AppContext'
 import { apiRequest } from './lib/api'
 import { readStoredUser } from './lib/formatters'
 import './App.css'
@@ -286,6 +287,27 @@ export default function App() {
     }
   }
 
+  async function saveProfile(event) {
+    event.preventDefault()
+    setBusy(true)
+    const form = new FormData(event.currentTarget)
+    try {
+      const data = await apiRequest('/api/auth/profile', {
+        method: 'PATCH',
+        body: JSON.stringify({ name: form.get('name'), email: form.get('email') }),
+      }, token)
+      localStorage.setItem('tripkhata-token', data.token)
+      localStorage.setItem('tripkhata-user', JSON.stringify(data.user))
+      setToken(data.token)
+      setUser(data.user)
+      setNotice('Your profile was updated.')
+    } catch (error) {
+      showError(error)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   if (!token) {
     return <AuthPage busy={authBusy} notice={notice} onSubmit={handleAuth} onClearNotice={() => setNotice('')} />
   }
@@ -294,42 +316,32 @@ export default function App() {
     return <LoadingScreen />
   }
 
-  if (!trip) {
-    return (
-      <WelcomePage
-        user={user}
-        notice={notice}
-        dialog={dialog}
-        busy={busy}
-        onSignOut={clearSession}
-        onSetDialog={setDialog}
-        onCreateTrip={createTrip}
-        onJoinTrip={joinTrip}
-      />
-    )
+  const appData = {
+    trip,
+    trips,
+    user,
+    locationPermission,
+    notice,
+    dialog,
+    busy,
+    dismissNotice: () => setNotice(''),
+    setDialog,
+    selectTrip: openTrip,
+    signOut: clearSession,
+    copyInvite: copyInviteCode,
+    createTrip,
+    joinTrip,
+    renameTrip,
+    deleteTrip,
+    addMember,
+    saveExpense,
+    deleteExpense,
+    saveProfile,
   }
 
   return (
-    <TripDashboard
-      trip={trip}
-      trips={trips}
-      user={user}
-      locationPermission={locationPermission}
-      notice={notice}
-      dialog={dialog}
-      busy={busy}
-      onDismissNotice={() => setNotice('')}
-      onSetDialog={setDialog}
-      onSelectTrip={openTrip}
-      onSignOut={clearSession}
-      onCopyInvite={copyInviteCode}
-      onCreateTrip={createTrip}
-      onJoinTrip={joinTrip}
-      onRenameTrip={renameTrip}
-      onDeleteTrip={deleteTrip}
-      onAddMember={addMember}
-      onSaveExpense={saveExpense}
-      onDeleteExpense={deleteExpense}
-    />
+    <AppProvider value={appData}>
+      {trip ? <TripDashboard /> : <WelcomePage />}
+    </AppProvider>
   )
 }

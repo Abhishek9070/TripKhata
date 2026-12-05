@@ -3,30 +3,40 @@ import ExpenseDialog from '../expenses/ExpenseDialog'
 import ExpenseRow from '../expenses/ExpenseRow'
 import FormDialog from '../../components/shared/FormDialog'
 import MemberExpensesPage from './MemberExpensesPage'
+import AccountPage from '../account/AccountPage'
+import { useApp } from '../../contexts/AppContext'
 import { mediaUrl } from '../../lib/api'
 import { avatarColors, formatMoney, getInitials } from '../../lib/formatters'
 
-export default function TripDashboard({
-  trip,
-  trips,
-  user,
-  locationPermission,
-  notice,
-  dialog,
-  busy,
-  onDismissNotice,
-  onSetDialog,
-  onSelectTrip,
-  onSignOut,
-  onCopyInvite,
-  onCreateTrip,
-  onJoinTrip,
-  onRenameTrip,
-  onDeleteTrip,
-  onAddMember,
-  onSaveExpense,
-  onDeleteExpense,
-}) {
+const sections = [
+  { id: 'overview', label: 'Overview', icon: '⌂' },
+  { id: 'expenses', label: 'Expenses', icon: '▤' },
+  { id: 'people', label: 'People', icon: '♧' },
+  { id: 'account', label: 'Account', icon: '◎' },
+]
+
+export default function TripDashboard() {
+  const {
+    addMember,
+    busy,
+    copyInvite,
+    createTrip,
+    deleteExpense,
+    deleteTrip,
+    dialog,
+    dismissNotice,
+    joinTrip,
+    locationPermission,
+    notice,
+    renameTrip,
+    saveExpense,
+    selectTrip,
+    setDialog,
+    trips,
+    trip,
+    user,
+  } = useApp()
+  const [section, setSection] = useState('overview')
   const [viewingMemberId, setViewingMemberId] = useState(null)
   const members = trip.members || []
   const expenses = trip.expenses || []
@@ -46,25 +56,40 @@ export default function TripDashboard({
     ? expenses.find((item) => item.id === Number(dialog.slice(5)))
     : null
 
+  function navigateToSection(nextSection) {
+    setSection(nextSection)
+    if (nextSection !== 'people') setViewingMemberId(null)
+  }
+
+  async function changeTrip(tripId) {
+    setViewingMemberId(null)
+    await selectTrip(tripId)
+  }
+
+  function openExpenseDialog() {
+    setDialog('expense')
+  }
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand-lockup"><span className="brand-mark">tk</span><span>tripkhata</span></div>
-        <div className="side-label">YOUR CREWS <button aria-label="Create a trip" onClick={() => onSetDialog('create')}>＋</button></div>
+          <div className="side-label">YOUR TRIPS <button aria-label="Create a trip" onClick={() => setDialog('create')}>＋</button></div>
         <div className="trip-switcher">
-          {trips.map((item) => (
-            <button key={item.id} className={`trip-switch ${item.id === trip.id ? 'active' : ''}`} onClick={() => { setViewingMemberId(null); onSelectTrip(item.id) }}>
+            {trips.map((item) => (
+              <button key={item.id} className={`trip-switch ${String(item.id) === String(trip.id) ? 'active' : ''}`} onClick={() => changeTrip(item.id)}>
               <span className="trip-glyph">✳</span><span>{item.name}</span>{item.id === trip.id && <i />}
             </button>
           ))}
         </div>
-        <button className="join-link" onClick={() => onSetDialog('join')}>＋ &nbsp;Join another crew</button>
+          <button className="join-link" onClick={() => setDialog('join')}>＋ &nbsp;Join another trip</button>
+          <SectionNavigation section={section} onSelect={navigateToSection} placement="sidebar-navigation" />
         <div className="sidebar-bottom">
           <div className="sidebar-tip"><span>✳ A LITTLE REMINDER</span><p>Good food shared is<br />always money well spent.</p><span className="tip-spark">✳</span></div>
-          <button className="profile-button" onClick={onSignOut}>
+            <button className={`profile-button ${section === 'account' ? 'active' : ''}`} onClick={() => navigateToSection('account')}>
             <span className="avatar">{getInitials(user?.name)}</span>
-            <span className="profile-name">{user?.name}<small>TripKhata account</small></span>
-            <span className="profile-menu">↗</span>
+              <span className="profile-name">{user?.name}<small>Account settings</small></span>
+              <span className="profile-menu">⚙</span>
           </button>
         </div>
       </aside>
@@ -72,53 +97,51 @@ export default function TripDashboard({
       <main className="dashboard">
         <header className="topbar">
           <div className="mobile-brand"><span className="brand-mark">tk</span><span>tripkhata</span></div>
-          <div className="breadcrumb"><span>Your crews</span><b> / </b><strong>{viewingMember ? `${viewingMember.name}'s expenses` : trip.name}</strong></div>
+            <div className="breadcrumb"><span>Your trips</span><b> / </b><strong>{viewingMember ? `${viewingMember.name}'s expenses` : trip.name}</strong></div>
           <div className="top-actions">
             <span className="live-dot" /> <span className="live-label">SAVED AS YOU GO</span>
-            <button className="invite-button" onClick={onCopyInvite}>Invite friends <span>↗</span></button>
+              <button className="invite-button" onClick={copyInvite}>Invite friends <span>↗</span></button>
           </div>
         </header>
 
+          <div className="mobile-trip-bar">
+            <label className="mobile-trip-select">
+              <span>YOUR TRIPS</span>
+              <select aria-label="Switch trip" value={String(trip.id)} onChange={(event) => changeTrip(event.target.value)}>
+                {trips.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            </label>
+            <button type="button" className="mobile-trip-action" onClick={() => setDialog('create')} aria-label="Create a trip">＋</button>
+            <button type="button" className="mobile-trip-action mobile-join-action" onClick={() => setDialog('join')}>Join</button>
+          </div>
+
         <div className="content">
-          {notice && <div className="notice" role="status">{notice}<button onClick={onDismissNotice} aria-label="Dismiss">×</button></div>}
-          {viewingMember ? (
-            <MemberExpensesPage
-              member={viewingMember}
-              expenses={personalExpenses}
-              onBack={() => setViewingMemberId(null)}
-            />
-          ) : (
-            <>
+            {notice && <div className="notice" role="status">{notice}<button onClick={dismissNotice} aria-label="Dismiss">×</button></div>}
+            {section === 'account' ? (
+              <AccountPage onBack={() => navigateToSection('overview')} />
+            ) : section === 'overview' ? (
+              <>
               <TripHeading
                 trip={trip}
                 memberCount={members.length}
                 isTripCreator={isTripCreator}
                 busy={busy}
-                onEditName={() => onSetDialog('rename')}
-                onDeleteTrip={onDeleteTrip}
-                onAddFriend={() => onSetDialog('member')}
+                  onEditName={() => setDialog('rename')}
+                  onDeleteTrip={deleteTrip}
+                  onAddFriend={() => setDialog('member')}
               />
               <TripStats members={members} totalSpend={totalSpend} totalItems={totalItems} />
-              <section className="section-heading">
-                <div><span className="eyebrow">THE STORY SO FAR</span><h2>Every bite, accounted for.</h2></div>
-                <button className="button button-dark add-expense" onClick={() => onSetDialog('expense')}>＋ &nbsp;Add an expense</button>
-              </section>
               <div className="main-grid">
                 <ExpensePanel
-                  expenses={expenses}
+                    expenses={expenses.slice(0, 4)}
                   user={user}
                   totalSpend={totalSpend}
-                  onAddExpense={() => onSetDialog('expense')}
-                  onEdit={(expenseId) => onSetDialog(`edit-${expenseId}`)}
-                  onDelete={onDeleteExpense}
+                    onAddExpense={openExpenseDialog}
+                    onEdit={(expenseId) => setDialog(`edit-${expenseId}`)}
+                    onDelete={deleteExpense}
+                    onViewAll={() => navigateToSection('expenses')}
                 />
                 <aside className="right-rail">
-                  <MemberPanel
-                    members={sortedMembers}
-                    user={user}
-                    onAddMember={() => onSetDialog('member')}
-                    onViewMember={(member) => setViewingMemberId(member.id)}
-                  />
                   <BestBite expense={bestBite} />
                   <div className="share-note"><span>✳</span><p>Extra kachori?<br /><strong>Set a lower price for extras.</strong></p></div>
                 </aside>
@@ -128,28 +151,64 @@ export default function TripDashboard({
                 <span>✳ &nbsp; YOUR INVITE CODE: <strong>{trip.inviteCode}</strong></span>
               </footer>
             </>
+            ) : section === 'expenses' ? (
+              <>
+                <section className="section-heading tab-heading">
+                  <div><span className="eyebrow">THE SHARED KHATA</span><h2>Every expense</h2></div>
+                  <button className="button button-dark add-expense" onClick={openExpenseDialog}>＋ &nbsp;Add an expense</button>
+                </section>
+                <ExpensePanel
+                  expenses={expenses}
+                  user={user}
+                  totalSpend={totalSpend}
+                  onAddExpense={openExpenseDialog}
+                  onEdit={(expenseId) => setDialog(`edit-${expenseId}`)}
+                  onDelete={deleteExpense}
+                />
+              </>
+            ) : viewingMember ? (
+              <MemberExpensesPage
+                member={viewingMember}
+                expenses={personalExpenses}
+                onBack={() => setViewingMemberId(null)}
+              />
+            ) : (
+              <>
+                <section className="section-heading tab-heading">
+                  <div><span className="eyebrow">THE CREW</span><h2>People &amp; totals</h2></div>
+                  <button className="button button-light add-person" onClick={() => setDialog('member')}>＋ &nbsp;Add a friend</button>
+                </section>
+                <MemberPanel
+                  members={sortedMembers}
+                  user={user}
+                  onAddMember={() => setDialog('member')}
+                  onViewMember={(member) => setViewingMemberId(member.id)}
+                />
+              </>
           )}
         </div>
       </main>
 
+        <SectionNavigation section={section} onSelect={navigateToSection} placement="mobile-navigation" />
+
       {dialog === 'create' && (
-        <FormDialog title="Start a new trip" close={() => onSetDialog('')} onSubmit={onCreateTrip} busy={busy}>
+          <FormDialog title="Start a new trip" close={() => setDialog('')} onSubmit={createTrip} busy={busy}>
           <label>Trip name<input name="name" placeholder="e.g. Jaipur food crawl" required minLength="2" maxLength="80" autoFocus /></label>
         </FormDialog>
       )}
       {dialog === 'join' && (
-        <FormDialog title="Join your crew" close={() => onSetDialog('')} onSubmit={onJoinTrip} busy={busy}>
+          <FormDialog title="Join your crew" close={() => setDialog('')} onSubmit={joinTrip} busy={busy}>
           <label>Your name in this trip<input name="name" placeholder="The name your friends know" required minLength="2" maxLength="60" /></label>
           <label>Invite code<input name="inviteCode" placeholder="e.g. KAC-HORI" required minLength="4" maxLength="16" /></label>
         </FormDialog>
       )}
       {dialog === 'rename' && (
-        <FormDialog title="Edit trip name" close={() => onSetDialog('')} onSubmit={onRenameTrip} busy={busy} submitLabel="Save name">
+          <FormDialog title="Edit trip name" close={() => setDialog('')} onSubmit={renameTrip} busy={busy} submitLabel="Save name">
           <label>Trip name<input name="name" defaultValue={trip.name} required minLength="2" maxLength="80" autoFocus /></label>
         </FormDialog>
       )}
       {dialog === 'member' && (
-        <FormDialog title="Add a friend" close={() => onSetDialog('')} onSubmit={onAddMember} busy={busy}>
+          <FormDialog title="Add a friend" close={() => setDialog('')} onSubmit={addMember} busy={busy}>
           <p className="dialog-copy">Add someone to the crew. You can record their portions right away.</p>
           <label>Friend's name<input name="name" placeholder="e.g. Rohan" required minLength="2" maxLength="60" autoFocus /></label>
         </FormDialog>
@@ -160,12 +219,31 @@ export default function TripDashboard({
           trip={trip}
           expense={editingExpense}
           locationPermission={locationPermission}
-          onClose={() => onSetDialog('')}
-          onSubmit={onSaveExpense}
+          onClose={() => setDialog('')}
+          onSubmit={saveExpense}
           busy={busy}
         />
       )}
     </div>
+  )
+}
+
+function SectionNavigation({ section, onSelect, placement }) {
+  return (
+    <nav className={`section-navigation ${placement}`} aria-label="Main sections">
+      {sections.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          className={section === item.id ? 'active' : ''}
+          aria-current={section === item.id ? 'page' : undefined}
+          onClick={() => onSelect(item.id)}
+        >
+          <span className="section-nav-icon" aria-hidden="true">{item.icon}</span>
+          <span>{item.label}</span>
+        </button>
+      ))}
+    </nav>
   )
 }
 
@@ -215,10 +293,16 @@ function TripStats({ members, totalSpend, totalItems }) {
   )
 }
 
-function ExpensePanel({ expenses, user, totalSpend, onAddExpense, onEdit, onDelete }) {
+function ExpensePanel({ expenses, user, totalSpend, onAddExpense, onEdit, onDelete, onViewAll }) {
   return (
     <section className="expense-panel">
-      <div className="panel-title"><span>RECENT BITES</span><span>{expenses.length} {expenses.length === 1 ? 'entry' : 'entries'}</span></div>
+      <div className="panel-title">
+        <span>{onViewAll ? 'RECENT BITES' : 'ALL EXPENSES'}</span>
+        <div className="expense-panel-actions">
+          <span>{expenses.length} {expenses.length === 1 ? 'entry' : 'entries'}</span>
+          {onViewAll && <button type="button" className="section-link" onClick={onViewAll}>See all ↗</button>}
+        </div>
+      </div>
       {expenses.length ? (
         <div className="expense-list">
           {expenses.map((expense, index) => (
